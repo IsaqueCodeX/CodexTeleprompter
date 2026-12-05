@@ -1,0 +1,2638 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Codex Teleprompter</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* ==========================================================================
+       DESIGN TOKENS — CODEX TELEPROMPTER (STUDIO HARDWARE MINIMALISM)
+       ========================================================================== */
+    :root {
+      --bg-obsidian: #07080C;
+      --bg-panel: #0E1017;
+      --bg-elevated: #141722;
+      --bg-hover: #1A1E2E;
+
+      --border-hairline: rgba(255, 255, 255, 0.08);
+      --border-active: rgba(255, 255, 255, 0.16);
+      --border-strong: rgba(255, 255, 255, 0.24);
+
+      --text-primary: #F2F4F8;
+      --text-secondary: #A1A8BC;
+      --text-muted: #7B8296;
+      --text-dim: #4E5466;
+
+      --accent-indigo: #6366F1;
+      --accent-indigo-bright: #818CF8;
+      --accent-indigo-subtle: rgba(99, 102, 241, 0.14);
+      --accent-emerald: #10B981;
+      --accent-emerald-subtle: rgba(16, 185, 129, 0.14);
+      --accent-amber: #F59E0B;
+      --accent-amber-subtle: rgba(245, 158, 11, 0.12);
+      --accent-danger: #EF4444;
+
+      --font-display: 'Space Grotesk', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+      --header-h: 52px;
+      --rail-w: 244px;
+      --dock-h: 56px;
+
+      /* Variáveis dinâmicas de leitura */
+      --reader-font-size: 40px;
+      --reader-line-height: 1.52;
+      --reader-max-width: 780px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      background-color: var(--bg-obsidian);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    /* Scrollbar minimalista */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    /* ==========================================================================
+       BARRA SUPERIOR DE PRECISÃO (52px)
+       ========================================================================== */
+    .top-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: var(--header-h);
+      background: rgba(14, 16, 23, 0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-hairline);
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      padding: 0 16px;
+      gap: 12px;
+      z-index: 900;
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+    }
+
+    body.focus-mode .top-bar {
+      transform: translateY(-100%);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .top-progress-line {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: transparent;
+      z-index: 1000;
+      pointer-events: none;
+    }
+
+    .top-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent-indigo-bright);
+      transition: width 0.08s linear;
+    }
+
+    .top-left, .top-center, .top-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .top-center {
+      justify-content: center;
+    }
+
+    .top-right {
+      justify-content: flex-end;
+    }
+
+    /* Marca */
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      flex-shrink: 0;
+    }
+
+    .brand-mark {
+      width: 24px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-primary);
+    }
+
+    .brand-name {
+      font-family: var(--font-display);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+
+    .divider-v {
+      width: 1px;
+      height: 18px;
+      background: var(--border-hairline);
+      flex-shrink: 0;
+    }
+
+    /* Seletor de Roteiros */
+    .script-picker-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .script-select {
+      appearance: none;
+      -webkit-appearance: none;
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--border-hairline);
+      border-radius: 5px;
+      padding: 5px 26px 5px 10px;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      max-width: 200px;
+      text-overflow: ellipsis;
+      cursor: pointer;
+      outline: none;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .script-select:hover, .script-select:focus {
+      border-color: var(--border-active);
+      background: var(--bg-hover);
+    }
+
+    .script-select-chevron {
+      position: absolute;
+      right: 36px;
+      pointer-events: none;
+      color: var(--text-muted);
+    }
+
+    /* Telemetria Central */
+    .telemetry-cluster {
+      display: flex;
+      align-items: center;
+      background: var(--bg-obsidian);
+      border: 1px solid var(--border-hairline);
+      border-radius: 6px;
+      padding: 3px 6px;
+      gap: 2px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+
+    .tele-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 8px;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .tele-item + .tele-item {
+      border-left: 1px solid var(--border-hairline);
+    }
+
+    .tele-val {
+      color: var(--text-primary);
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .live-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--text-dim);
+      transition: background 0.2s, box-shadow 0.2s;
+    }
+
+    .live-dot.active {
+      background: var(--accent-emerald);
+      box-shadow: 0 0 8px rgba(16, 185, 129, 0.7);
+    }
+
+    .tele-timer-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 2px;
+      display: inline-flex;
+      align-items: center;
+      border-radius: 3px;
+      transition: color 0.15s, background 0.15s;
+    }
+
+    .tele-timer-btn:hover {
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    /* Botões de Hardware */
+    .hw-btn {
+      appearance: none;
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-hairline);
+      border-radius: 5px;
+      height: 30px;
+      padding: 0 10px;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.14s, border-color 0.14s, color 0.14s;
+    }
+
+    .hw-btn:hover {
+      background: var(--bg-hover);
+      border-color: var(--border-active);
+      color: var(--text-primary);
+    }
+
+    .hw-btn:focus-visible {
+      outline: 1px solid var(--accent-indigo-bright);
+      outline-offset: 1px;
+    }
+
+    .hw-btn.icon-only {
+      width: 30px;
+      padding: 0;
+    }
+
+    .hw-btn.active {
+      background: var(--accent-indigo-subtle);
+      border-color: rgba(129, 140, 248, 0.45);
+      color: var(--text-primary);
+    }
+
+    .hw-btn.danger:hover {
+      border-color: rgba(239, 68, 68, 0.5);
+      color: #FCA5A5;
+    }
+
+    .kbd-hint {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-dim);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-hairline);
+      border-radius: 3px;
+      padding: 0 4px;
+      line-height: 15px;
+    }
+
+    .hw-btn.active .kbd-hint {
+      color: var(--accent-indigo-bright);
+      border-color: rgba(129, 140, 248, 0.3);
+    }
+
+    /* Seletor Segmentado (Leitura | Editor) */
+    .segmented {
+      display: inline-flex;
+      background: var(--bg-obsidian);
+      border: 1px solid var(--border-hairline);
+      border-radius: 6px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .segmented button {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      height: 26px;
+      padding: 0 11px;
+      border-radius: 4px;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .segmented button:hover {
+      color: var(--text-primary);
+    }
+
+    .segmented button.active {
+      background: var(--bg-elevated);
+      border-color: var(--border-active);
+      color: var(--text-primary);
+    }
+
+    /* ==========================================================================
+       ÁREA DE TRABALHO (RAIL ESQUERDO + PALCO)
+       ========================================================================== */
+    .workspace {
+      position: fixed;
+      top: var(--header-h);
+      left: 0;
+      right: 0;
+      bottom: 0;
+      display: flex;
+      transition: top 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    body.focus-mode .workspace {
+      top: 0;
+    }
+
+    /* Rail Lateral de Capítulos */
+    .chapter-rail {
+      width: var(--rail-w);
+      background: var(--bg-panel);
+      border-right: 1px solid var(--border-hairline);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      transition: margin-left 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+      z-index: 700;
+    }
+
+    body.rail-hidden .chapter-rail,
+    body.focus-mode .chapter-rail,
+    body.mode-editor .chapter-rail {
+      margin-left: calc(var(--rail-w) * -1);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .rail-header {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border-hairline);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .rail-title {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .rail-counter {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .rail-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px 8px 80px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .rail-empty {
+      padding: 16px 10px;
+      font-size: 12px;
+      color: var(--text-dim);
+      line-height: 1.5;
+    }
+
+    .rail-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 4px;
+      cursor: pointer;
+      color: var(--text-secondary);
+      font-size: 12px;
+      line-height: 1.35;
+      border-left: 2px solid transparent;
+      transition: background 0.12s, color 0.12s;
+    }
+
+    .rail-item:hover {
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+    }
+
+    .rail-item.level-1 {
+      font-family: var(--font-display);
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-top: 6px;
+    }
+
+    .rail-item.level-2 {
+      font-weight: 500;
+      padding-left: 12px;
+    }
+
+    .rail-item.level-3 {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      padding-left: 20px;
+    }
+
+    .rail-item.is-checked {
+      color: var(--text-dim);
+      text-decoration: line-through;
+    }
+
+    .rail-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 1px;
+      background: var(--border-strong);
+      flex-shrink: 0;
+    }
+
+    .rail-item.is-checked .rail-dot {
+      background: var(--accent-emerald);
+    }
+
+    .rail-text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      flex: 1;
+    }
+
+    /* ==========================================================================
+       PALCO DO TELEPROMPTER (MODO LEITURA)
+       ========================================================================== */
+    .stage {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-obsidian);
+    }
+
+    /* Máscara sutil de foco (dimming fora da linha dos olhos) */
+    .eyeline-mask {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 400;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      background: linear-gradient(
+        to bottom,
+        rgba(7, 8, 12, 0.78) 0%,
+        rgba(7, 8, 12, 0.35) 18%,
+        rgba(7, 8, 12, 0.0) 24%,
+        rgba(7, 8, 12, 0.0) 40%,
+        rgba(7, 8, 12, 0.42) 56%,
+        rgba(7, 8, 12, 0.82) 100%
+      );
+    }
+
+    body.show-guide .eyeline-mask {
+      opacity: 1;
+    }
+
+    /* Guia Arquitetônica da Linha dos Olhos (~28% do topo) */
+    .eyeline-guide {
+      position: absolute;
+      top: 28%;
+      left: 0;
+      right: 0;
+      height: calc(var(--reader-font-size) * var(--reader-line-height) * 1.18);
+      border-top: 1px solid rgba(129, 140, 248, 0.22);
+      border-bottom: 1px solid rgba(129, 140, 248, 0.22);
+      pointer-events: none;
+      z-index: 450;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    body.show-guide .eyeline-guide {
+      opacity: 1;
+    }
+
+    /* Marcadores arquitetônicos nas bordas */
+    .eyeline-bracket-l,
+    .eyeline-bracket-r {
+      position: absolute;
+      top: -1px;
+      bottom: -1px;
+      width: 12px;
+      border-top: 2px solid var(--accent-indigo-bright);
+      border-bottom: 2px solid var(--accent-indigo-bright);
+    }
+
+    .eyeline-bracket-l {
+      left: 16px;
+      border-left: 2px solid var(--accent-indigo-bright);
+    }
+
+    .eyeline-bracket-r {
+      right: 16px;
+      border-right: 2px solid var(--accent-indigo-bright);
+    }
+
+    .eyeline-tick-l,
+    .eyeline-tick-r {
+      position: absolute;
+      top: 50%;
+      width: 6px;
+      height: 2px;
+      background: var(--accent-indigo-bright);
+      transform: translateY(-50%);
+    }
+
+    .eyeline-tick-l { left: 16px; }
+    .eyeline-tick-r { right: 16px; }
+
+    /* Container de Rolagem */
+    #reader-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 28vh 32px 62vh;
+      scroll-behavior: auto;
+      position: relative;
+      z-index: 300;
+    }
+
+    /* Modo Espelhado (Flip X para vidro beam-splitter) */
+    body.mirror-mode #reader-content {
+      transform: scaleX(-1);
+    }
+
+    #reader-content {
+      max-width: var(--reader-max-width);
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+      transition: max-width 0.2s ease;
+      user-select: text;
+    }
+
+    /* Títulos / Capítulos Estruturais */
+    .tp-heading {
+      padding: 10px 0 10px 16px;
+      border-left: 2px solid var(--border-active);
+      margin-top: 18px;
+      scroll-margin-top: 26vh;
+    }
+
+    .tp-heading.h1 {
+      border-left-color: var(--accent-indigo-bright);
+      padding-top: 4px;
+      padding-bottom: 4px;
+    }
+
+    .tp-heading-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .tp-heading-text {
+      font-family: var(--font-display);
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      letter-spacing: -0.01em;
+    }
+
+    .tp-heading.h1 .tp-heading-text {
+      font-size: 24px;
+      color: var(--text-primary);
+    }
+
+    /* Blocos de Fala / Parágrafos */
+    .tp-block {
+      position: relative;
+      padding: 6px 0 6px 22px;
+      border-left: 2px solid transparent;
+      transition: opacity 0.2s ease, border-color 0.2s ease;
+    }
+
+    .tp-block.cue-camera {
+      border-left-color: var(--accent-amber);
+    }
+
+    .tp-block.cue-voice {
+      border-left-color: var(--accent-indigo-bright);
+    }
+
+    .tp-block.cue-neutral {
+      border-left-color: var(--border-hairline);
+    }
+
+    .tp-block.is-checked {
+      opacity: 0.32;
+    }
+
+    .tp-block-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 8px;
+      min-height: 20px;
+    }
+
+    .tp-cue-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .tp-block.cue-camera .tp-cue-label {
+      color: var(--accent-amber);
+    }
+
+    .tp-block.cue-voice .tp-cue-label {
+      color: var(--accent-indigo-bright);
+    }
+
+    /* Botão discreto de check por bloco */
+    .tp-check-btn {
+      opacity: 0.28;
+      background: transparent;
+      border: 1px solid var(--border-hairline);
+      color: var(--text-muted);
+      width: 22px;
+      height: 22px;
+      border-radius: 4px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: opacity 0.15s, border-color 0.15s, color 0.15s, background 0.15s;
+      flex-shrink: 0;
+    }
+
+    .tp-block:hover .tp-check-btn,
+    .tp-block.is-checked .tp-check-btn {
+      opacity: 1;
+    }
+
+    .tp-check-btn:hover {
+      border-color: var(--border-active);
+      color: var(--text-primary);
+    }
+
+    .tp-block.is-checked .tp-check-btn {
+      background: var(--accent-emerald-subtle);
+      border-color: rgba(16, 185, 129, 0.5);
+      color: var(--accent-emerald);
+    }
+
+    /* Notas de Palco / Visuais [VISUAL: ...] [PAUSA] */
+    .tp-note {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--text-muted);
+      background: rgba(255, 255, 255, 0.025);
+      border-left: 2px solid var(--border-active);
+      padding: 6px 12px;
+      margin-bottom: 10px;
+      border-radius: 0 4px 4px 0;
+    }
+
+    body.hide-notes .tp-note {
+      display: none;
+    }
+
+    /* Texto Falado */
+    .tp-text {
+      font-family: var(--font-sans);
+      font-size: var(--reader-font-size);
+      line-height: var(--reader-line-height);
+      font-weight: 500;
+      color: var(--text-primary);
+      letter-spacing: -0.012em;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65em;
+    }
+
+    .tp-text strong {
+      font-weight: 700;
+      color: #FFFFFF;
+      text-decoration: underline;
+      text-decoration-color: rgba(129, 140, 248, 0.55);
+      text-underline-offset: 5px;
+      text-decoration-thickness: 2px;
+    }
+
+    .tp-text em {
+      font-style: italic;
+      color: #CBD5E1;
+    }
+
+    .inline-note {
+      font-family: var(--font-mono);
+      font-size: 0.42em;
+      vertical-align: middle;
+      color: var(--text-muted);
+      letter-spacing: 0.04em;
+      padding: 2px 6px;
+      border: 1px solid var(--border-hairline);
+      border-radius: 3px;
+      margin: 0 4px;
+    }
+
+    body.hide-notes .inline-note {
+      display: none;
+    }
+
+    /* ==========================================================================
+       CONTAGEM REGRESSIVA DE ESTÚDIO (3 - 2 - 1)
+       ========================================================================== */
+    .countdown-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(7, 8, 12, 0.82);
+      backdrop-filter: blur(6px);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 1100;
+      gap: 12px;
+    }
+
+    .countdown-overlay.active {
+      display: flex;
+    }
+
+    .countdown-number {
+      font-family: var(--font-mono);
+      font-size: 112px;
+      font-weight: 600;
+      color: var(--text-primary);
+      line-height: 1;
+      letter-spacing: -0.04em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .countdown-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    /* ==========================================================================
+       DOCK FLUTUANTE DE CONTROLE (BOTTOM STUDIO DOCK)
+       ========================================================================== */
+    .dock-hover-zone {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 88px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 16px;
+      z-index: 850;
+      pointer-events: none;
+    }
+
+    body.mode-editor .dock-hover-zone {
+      display: none;
+    }
+
+    .studio-dock {
+      pointer-events: auto;
+      background: rgba(14, 16, 23, 0.94);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-active);
+      border-radius: 10px;
+      height: var(--dock-h);
+      padding: 0 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+    }
+
+    body.focus-mode .dock-hover-zone {
+      pointer-events: auto;
+    }
+
+    body.focus-mode .studio-dock {
+      transform: translateY(80px);
+      opacity: 0;
+    }
+
+    body.focus-mode .dock-hover-zone:hover .studio-dock,
+    body.focus-mode .studio-dock:focus-within {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    .dock-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dock-sep {
+      width: 1px;
+      height: 24px;
+      background: var(--border-hairline);
+      margin: 0 2px;
+    }
+
+    /* Botão Play / Pause Hardware */
+    .play-btn {
+      appearance: none;
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 6px;
+      background: var(--accent-indigo);
+      border: 1px solid var(--accent-indigo-bright);
+      color: #FFFFFF;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: background 0.14s, border-color 0.14s;
+    }
+
+    .play-btn:hover {
+      background: #4F46E5;
+    }
+
+    .play-btn.playing {
+      background: var(--accent-emerald-subtle);
+      border-color: var(--accent-emerald);
+      color: #A7F3D0;
+    }
+
+    .play-btn .kbd-hint {
+      background: rgba(0, 0, 0, 0.22);
+      border-color: rgba(255, 255, 255, 0.18);
+      color: rgba(255, 255, 255, 0.85);
+    }
+
+    /* Controle de Velocidade */
+    .speed-unit {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-obsidian);
+      border: 1px solid var(--border-hairline);
+      border-radius: 6px;
+      padding: 0 6px;
+      height: 36px;
+    }
+
+    .mini-step-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      width: 22px;
+      height: 22px;
+      border-radius: 4px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-family: var(--font-mono);
+      font-size: 14px;
+      transition: color 0.12s, background 0.12s;
+    }
+
+    .mini-step-btn:hover {
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    input[type="range"].studio-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 88px;
+      height: 3px;
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 2px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"].studio-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 12px;
+      height: 12px;
+      border-radius: 2px;
+      background: var(--text-primary);
+      border: 1px solid var(--bg-obsidian);
+      cursor: pointer;
+    }
+
+    .readout-mono {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+      min-width: 50px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      padding-right: 4px;
+    }
+
+    .readout-mono strong {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    /* Controle de Escala e Coluna */
+    .compact-control {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      background: var(--bg-obsidian);
+      border: 1px solid var(--border-hairline);
+      border-radius: 6px;
+      padding: 0 4px;
+      height: 36px;
+    }
+
+    .compact-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-primary);
+      min-width: 34px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .width-pills {
+      display: flex;
+      align-items: center;
+      background: var(--bg-obsidian);
+      border: 1px solid var(--border-hairline);
+      border-radius: 6px;
+      padding: 2px;
+      height: 36px;
+      gap: 2px;
+    }
+
+    .width-pills button {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      height: 30px;
+      width: 28px;
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+
+    .width-pills button:hover {
+      color: var(--text-primary);
+    }
+
+    .width-pills button.active {
+      background: var(--bg-elevated);
+      border-color: var(--border-active);
+      color: var(--text-primary);
+    }
+
+    /* Botões de Toggle no Dock */
+    .dock-toggle {
+      height: 36px;
+      padding: 0 9px;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      color: var(--text-muted);
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .dock-toggle:hover {
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+    }
+
+    .dock-toggle.active {
+      background: var(--accent-indigo-subtle);
+      border-color: rgba(129, 140, 248, 0.35);
+      color: var(--text-primary);
+    }
+
+    /* ==========================================================================
+       MODO EDITOR (DISTRACTION-FREE)
+       ========================================================================== */
+    #editor-view {
+      display: none;
+      flex: 1;
+      overflow: hidden;
+      background: var(--bg-obsidian);
+    }
+
+    body.mode-editor #reader-scroll,
+    body.mode-editor .eyeline-guide,
+    body.mode-editor .eyeline-mask {
+      display: none;
+    }
+
+    body.mode-editor #editor-view {
+      display: flex;
+    }
+
+    .editor-main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .editor-bar {
+      height: 46px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border-hairline);
+      padding: 0 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .editor-title-input {
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 4px;
+      color: var(--text-primary);
+      font-family: var(--font-display);
+      font-size: 14px;
+      font-weight: 600;
+      padding: 4px 8px;
+      width: 280px;
+      outline: none;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .editor-title-input:hover, .editor-title-input:focus {
+      background: var(--bg-elevated);
+      border-color: var(--border-active);
+    }
+
+    .editor-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .editor-canvas {
+      flex: 1;
+      position: relative;
+      display: flex;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .editor-canvas.drag-over::after {
+      content: 'Solte o arquivo .md ou .txt para importar';
+      position: absolute;
+      inset: 16px;
+      background: rgba(14, 16, 23, 0.92);
+      border: 1px dashed var(--accent-indigo-bright);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--text-primary);
+      z-index: 20;
+    }
+
+    #script-textarea {
+      width: 100%;
+      max-width: 880px;
+      height: 100%;
+      background: transparent;
+      border: none;
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 14px;
+      line-height: 1.72;
+      padding: 28px 32px 80px;
+      resize: none;
+      outline: none;
+      user-select: text;
+    }
+
+    #script-textarea::placeholder {
+      color: var(--text-dim);
+    }
+
+    /* Painel Direito de Referência Rápida (Colapsável) */
+    .editor-cheat {
+      width: 268px;
+      background: var(--bg-panel);
+      border-left: 1px solid var(--border-hairline);
+      padding: 18px 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      flex-shrink: 0;
+    }
+
+    .editor-cheat.collapsed {
+      display: none;
+    }
+
+    .cheat-section h4 {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+
+    .cheat-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .cheat-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .cheat-code {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-primary);
+      background: var(--bg-obsidian);
+      border: 1px solid var(--border-hairline);
+      border-radius: 4px;
+      padding: 2px 6px;
+    }
+
+    /* ==========================================================================
+       MODAL DE CONFIRMAÇÃO E TOAST DISCRETO
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(7, 8, 12, 0.76);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1200;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 380px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-active);
+      border-radius: 8px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+    }
+
+    .modal-title {
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .modal-desc {
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    #toast {
+      position: fixed;
+      top: 66px;
+      right: 18px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-active);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 8px 12px;
+      border-radius: 5px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+      opacity: 0;
+      transform: translateY(-6px);
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      z-index: 1300;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ==========================================================================
+       RESPONSIVIDADE
+       ========================================================================== */
+    @media (max-width: 1180px) {
+      .brand-name { display: none; }
+      .dock-toggle span { display: none; }
+      .editor-cheat { display: none; }
+    }
+
+    @media (max-width: 900px) {
+      .top-bar {
+        grid-template-columns: auto 1fr auto;
+        padding: 0 10px;
+      }
+      .tele-item.hide-sm { display: none; }
+      .studio-dock {
+        max-width: calc(100vw - 20px);
+        overflow-x: auto;
+      }
+      .chapter-rail {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        box-shadow: 12px 0 36px rgba(0, 0, 0, 0.7);
+      }
+    }
+  </style>
+</head>
+<body class="show-guide">
+  <!-- Linha superior de progresso -->
+  <div class="top-progress-line"><div class="top-progress-fill" id="progress-fill"></div></div>
+
+  <!-- Barra Superior de Precisão -->
+  <header class="top-bar">
+    <div class="top-left">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <!-- Marca geométrica minimalista Codex Teleprompter -->
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square">
+            <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+            <line x1="7" y1="9" x2="17" y2="9"></line>
+            <line x1="7" y1="13" x2="13" y2="13"></line>
+            <circle cx="16.5" cy="13" r="1.2" fill="currentColor" stroke="none"></circle>
+          </svg>
+        </div>
+        <span class="brand-name">Codex Teleprompter</span>
+      </div>
+
+      <div class="divider-v"></div>
+
+      <div class="script-picker-wrap">
+        <select id="script-select" class="script-select" aria-label="Selecionar roteiro"></select>
+        <svg class="script-select-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <polyline points="6 9 12 15 18 9"></polyline>
+        </svg>
+        <button id="btn-new-script" class="hw-btn icon-only" title="Novo roteiro">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Telemetria Central -->
+    <div class="top-center">
+      <div class="telemetry-cluster" aria-label="Telemetria de leitura">
+        <div class="tele-item" title="Tempo decorrido">
+          <span class="live-dot" id="live-dot"></span>
+          <span class="tele-val" id="tele-timer">00:00</span>
+          <button id="btn-reset-timer" class="tele-timer-btn" title="Zerar cronômetro">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <polyline points="1 4 1 10 7 10"></polyline>
+              <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+            </svg>
+          </button>
+        </div>
+        <div class="tele-item" title="Progresso da rolagem">
+          <span class="tele-val" id="tele-progress">0%</span>
+        </div>
+        <div class="tele-item hide-sm" title="Palavras faladas">
+          <span class="tele-val" id="tele-words">0</span>
+          <span>pal</span>
+        </div>
+        <div class="tele-item hide-sm" title="Tempo estimado na velocidade atual">
+          <span>est</span>
+          <span class="tele-val" id="tele-eta">0:00</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Controles Direitos -->
+    <div class="top-right">
+      <div class="segmented" role="tablist" aria-label="Modo de visualização">
+        <button id="tab-read" class="active" role="tab">Leitura</button>
+        <button id="tab-editor" role="tab">Editor</button>
+      </div>
+
+      <input type="file" id="file-input" accept=".md,.txt" style="display:none;">
+      <button id="btn-import" class="hw-btn" title="Importar arquivo .md ou .txt">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <polyline points="17 8 12 3 7 8"></polyline>
+          <line x1="12" y1="3" x2="12" y2="15"></line>
+        </svg>
+        <span>Importar</span>
+      </button>
+
+      <button id="btn-focus" class="hw-btn" title="Modo Foco / Tela Cheia (F)">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+          <polyline points="15 3 21 3 21 9"></polyline>
+          <polyline points="9 21 3 21 3 15"></polyline>
+          <line x1="21" y1="3" x2="14" y2="10"></line>
+          <line x1="3" y1="21" x2="10" y2="14"></line>
+        </svg>
+        <span>Foco</span>
+        <span class="kbd-hint">F</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Workspace Principal -->
+  <div class="workspace">
+    <!-- Rail Esquerdo de Capítulos -->
+    <aside class="chapter-rail" aria-label="Capítulos do roteiro">
+      <div class="rail-header">
+        <span class="rail-title">Capítulos</span>
+        <span class="rail-counter" id="rail-counter">0/0</span>
+      </div>
+      <nav class="rail-list" id="rail-list"></nav>
+    </aside>
+
+    <!-- Palco Central -->
+    <main class="stage">
+      <!-- Máscara e Guia da Linha dos Olhos -->
+      <div class="eyeline-mask" aria-hidden="true"></div>
+      <div class="eyeline-guide" aria-hidden="true">
+        <div class="eyeline-bracket-l"></div>
+        <div class="eyeline-tick-l"></div>
+        <div class="eyeline-bracket-r"></div>
+        <div class="eyeline-tick-r"></div>
+      </div>
+
+      <!-- Modo Leitura -->
+      <section id="reader-scroll" aria-label="Área de leitura do teleprompter">
+        <div id="reader-content"></div>
+      </section>
+
+      <!-- Modo Editor -->
+      <section id="editor-view" aria-label="Editor de roteiro">
+        <div class="editor-main">
+          <div class="editor-bar">
+            <input type="text" id="editor-title-input" class="editor-title-input" placeholder="Título do roteiro" aria-label="Título do roteiro">
+            <div class="editor-actions">
+              <button id="btn-sample" class="hw-btn" title="Carregar roteiro modelo">Modelo</button>
+              <button id="btn-export" class="hw-btn" title="Exportar como Markdown (.md)">Exportar .md</button>
+              <button id="btn-delete-script" class="hw-btn danger" title="Excluir roteiro atual">Excluir</button>
+              <button id="btn-toggle-cheat" class="hw-btn icon-only active" title="Referência de sintaxe">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                  <circle cx="12" cy="12" r="9"></circle>
+                  <line x1="12" y1="16" x2="12" y2="12"></line>
+                  <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="editor-canvas" id="editor-dropzone">
+            <textarea id="script-textarea" spellcheck="false" placeholder="Cole seu roteiro aqui ou arraste um arquivo .md / .txt..."></textarea>
+          </div>
+        </div>
+
+        <aside class="editor-cheat" id="editor-cheat" aria-label="Referência rápida">
+          <div class="cheat-section">
+            <h4>Sintaxe Suportada</h4>
+            <div class="cheat-list">
+              <div class="cheat-row"><span class="cheat-code"># Capítulo</span><span>Seção principal</span></div>
+              <div class="cheat-row"><span class="cheat-code">## Bloco</span><span>Subseção</span></div>
+              <div class="cheat-row"><span class="cheat-code">[VISUAL: ...]</span><span>Nota ocultável</span></div>
+              <div class="cheat-row"><span class="cheat-code">[PAUSA]</span><span>Marcação de palco</span></div>
+              <div class="cheat-row"><span class="cheat-code">**[CÂMERA]**</span><span>Destaque âmbar</span></div>
+              <div class="cheat-row"><span class="cheat-code">**[OFF]**</span><span>Destaque índigo</span></div>
+              <div class="cheat-row"><span class="cheat-code">**ênfase**</span><span>Sublinhado vocal</span></div>
+            </div>
+          </div>
+
+          <div class="cheat-section">
+            <h4>Atalhos de Estúdio</h4>
+            <div class="cheat-list">
+              <div class="cheat-row"><span>Rolar / Pausar</span><span class="cheat-code">Space</span></div>
+              <div class="cheat-row"><span>Velocidade</span><span class="cheat-code">↑ / ↓</span></div>
+              <div class="cheat-row"><span>Escala da fonte</span><span class="cheat-code">+ / -</span></div>
+              <div class="cheat-row"><span>Guia de foco</span><span class="cheat-code">G</span></div>
+              <div class="cheat-row"><span>Notas de palco</span><span class="cheat-code">V</span></div>
+              <div class="cheat-row"><span>Espelhar (Flip X)</span><span class="cheat-code">M</span></div>
+              <div class="cheat-row"><span>Capítulos</span><span class="cheat-code">C</span></div>
+              <div class="cheat-row"><span>Leitura / Editor</span><span class="cheat-code">E</span></div>
+              <div class="cheat-row"><span>Modo Foco</span><span class="cheat-code">F</span></div>
+              <div class="cheat-row"><span>Voltar ao topo</span><span class="cheat-code">R</span></div>
+            </div>
+          </div>
+        </aside>
+      </section>
+    </main>
+  </div>
+
+  <!-- Dock Flutuante de Controle -->
+  <div class="dock-hover-zone">
+    <div class="studio-dock" role="toolbar" aria-label="Controles do teleprompter">
+      <!-- Play / Pause -->
+      <button id="btn-play" class="play-btn" title="Iniciar ou pausar rolagem (Space)">
+        <svg id="icon-play" width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
+          <polygon points="6,4 20,12 6,20"></polygon>
+        </svg>
+        <svg id="icon-pause" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" style="display:none;">
+          <rect x="6" y="4" width="4" height="16"></rect>
+          <rect x="14" y="4" width="4" height="16"></rect>
+        </svg>
+        <span id="play-text">Iniciar</span>
+        <span class="kbd-hint">Space</span>
+      </button>
+
+      <div class="dock-sep"></div>
+
+      <!-- Velocidade -->
+      <div class="speed-unit" title="Velocidade da rolagem (Setas ↑ / ↓)">
+        <button id="btn-speed-down" class="mini-step-btn" aria-label="Diminuir velocidade">-</button>
+        <input id="speed-slider" class="studio-slider" type="range" min="10" max="160" step="2" value="44">
+        <button id="btn-speed-up" class="mini-step-btn" aria-label="Aumentar velocidade">+</button>
+        <span class="readout-mono"><strong id="speed-readout">44</strong> px/s</span>
+      </div>
+
+      <!-- Escala da Fonte -->
+      <div class="compact-control" title="Escala da fonte (+ / -)">
+        <button id="btn-font-down" class="mini-step-btn" aria-label="Diminuir fonte">-</button>
+        <span class="compact-label" id="font-readout">40px</span>
+        <button id="btn-font-up" class="mini-step-btn" aria-label="Aumentar fonte">+</button>
+      </div>
+
+      <!-- Largura da Coluna -->
+      <div class="width-pills" title="Largura da coluna de leitura">
+        <button data-width="600" id="w-narrow">P</button>
+        <button data-width="780" id="w-medium" class="active">M</button>
+        <button data-width="1020" id="w-wide">G</button>
+      </div>
+
+      <div class="dock-sep"></div>
+
+      <!-- Toggles de Hardware -->
+      <div class="dock-group">
+        <button id="btn-guide" class="dock-toggle active" title="Guia da linha dos olhos (G)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <line x1="3" y1="8" x2="21" y2="8"></line>
+            <line x1="3" y1="16" x2="21" y2="16"></line>
+          </svg>
+          <span>Guia</span>
+        </button>
+
+        <button id="btn-notes" class="dock-toggle active" title="Mostrar ou ocultar notas [...] (V)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"></path>
+            <circle cx="12" cy="12" r="2.8"></circle>
+          </svg>
+          <span>Notas</span>
+        </button>
+
+        <button id="btn-countdown" class="dock-toggle active" title="Contagem regressiva de 3 segundos">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <circle cx="12" cy="12" r="9"></circle>
+            <polyline points="12 7 12 12 15 14"></polyline>
+          </svg>
+          <span>3s</span>
+        </button>
+
+        <button id="btn-mirror" class="dock-toggle" title="Espelhar horizontalmente (M)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <line x1="12" y1="3" x2="12" y2="21" stroke-dasharray="2 2"></line>
+            <polygon points="4,7 9,12 4,17"></polygon>
+            <polygon points="20,7 15,12 20,17"></polygon>
+          </svg>
+          <span>Espelhar</span>
+        </button>
+
+        <button id="btn-rail" class="dock-toggle active" title="Mostrar ou ocultar capítulos (C)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+            <line x1="9" y1="4" x2="9" y2="20"></line>
+          </svg>
+          <span>Capítulos</span>
+        </button>
+
+        <button id="btn-top" class="dock-toggle" title="Voltar ao topo e zerar cronômetro (R)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <polyline points="18 15 12 9 6 15"></polyline>
+            <line x1="6" y1="6" x2="18" y2="6"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contagem Regressiva -->
+  <div class="countdown-overlay" id="countdown-overlay" aria-live="assertive">
+    <div class="countdown-number" id="countdown-number">3</div>
+    <div class="countdown-label">Preparar leitura</div>
+  </div>
+
+  <!-- Modal de Confirmação -->
+  <div class="modal-backdrop" id="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-title" id="modal-title">Confirmar</div>
+      <div class="modal-desc" id="modal-desc"></div>
+      <div class="modal-actions">
+        <button id="modal-cancel" class="hw-btn">Cancelar</button>
+        <button id="modal-confirm" class="hw-btn active">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Discreto -->
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    /* ==========================================================================
+       ROTEIRO MODELO UNIVERSAL
+       ========================================================================== */
+    const SAMPLE_SCRIPT = `# Roteiro de Demonstração — Fluxo de Estúdio
+
+## 01. Abertura
+**[CÂMERA]**
+[VISUAL: Plano médio, câmera na altura dos olhos, iluminação principal suave]
+
+Bem-vindo ao Codex Teleprompter. Cole qualquer roteiro em texto puro ou Markdown no modo Editor e comece a gravar imediatamente com rolagem contínua de precisão.
+
+[PAUSA — 2 segundos]
+
+## 02. Ritmo e Controle em Tempo Real
+**[OFF]**
+[VISUAL: Corte para tela cheia com demonstração de gráficos ou B-roll]
+
+Durante a leitura, pressione **Espaço** para iniciar ou pausar a qualquer momento. Use as setas para cima e para baixo para ajustar a velocidade sem tirar os olhos da lente.
+
+Se preferir uma tela totalmente limpa, pressione **V** para ocultar todas as notas entre colchetes, ou **F** para entrar em modo Foco em tela cheia.
+
+## 03. Fechamento
+**[CÂMERA]**
+[NOTA: Manter contato visual constante até o corte final]
+
+Você pode salvar múltiplos roteiros localmente, marcar blocos já gravados clicando no indicador lateral e ativar o modo **Espelhar** caso esteja utilizando um teleprompter físico com vidro. Tudo funciona 100% offline.`;
+
+    /* ==========================================================================
+       ESTADO E PERSISTÊNCIA (LOCALSTORAGE)
+       ========================================================================== */
+    const KEYS = {
+      SCRIPTS: 'codex_tp_scripts_v2',
+      ACTIVE_ID: 'codex_tp_active_id_v2',
+      SETTINGS: 'codex_tp_settings_v2'
+    };
+
+    const state = {
+      scripts: [],
+      activeId: null,
+      mode: 'read', // 'read' | 'editor'
+      isPlaying: false,
+      isCountingDown: false,
+      countdownTimer: null,
+      speed: 44, // px/s
+      fontSize: 40, // px
+      maxWidth: 780, // px
+      showGuide: true,
+      showNotes: true,
+      useCountdown: true,
+      mirror: false,
+      showRail: true,
+      focusMode: false,
+      lastFrame: null,
+      scrollAcc: 0,
+      timerSec: 0,
+      timerInterval: null,
+      wordCount: 0
+    };
+
+    /* ==========================================================================
+       REFERÊNCIAS DOM
+       ========================================================================== */
+    const dom = {
+      body: document.body,
+      progressFill: document.getElementById('progress-fill'),
+      scriptSelect: document.getElementById('script-select'),
+      btnNewScript: document.getElementById('btn-new-script'),
+      liveDot: document.getElementById('live-dot'),
+      teleTimer: document.getElementById('tele-timer'),
+      btnResetTimer: document.getElementById('btn-reset-timer'),
+      teleProgress: document.getElementById('tele-progress'),
+      teleWords: document.getElementById('tele-words'),
+      teleEta: document.getElementById('tele-eta'),
+      tabRead: document.getElementById('tab-read'),
+      tabEditor: document.getElementById('tab-editor'),
+      fileInput: document.getElementById('file-input'),
+      btnImport: document.getElementById('btn-import'),
+      btnFocus: document.getElementById('btn-focus'),
+      railList: document.getElementById('rail-list'),
+      railCounter: document.getElementById('rail-counter'),
+      readerScroll: document.getElementById('reader-scroll'),
+      readerContent: document.getElementById('reader-content'),
+      editorTitle: document.getElementById('editor-title-input'),
+      textarea: document.getElementById('script-textarea'),
+      dropzone: document.getElementById('editor-dropzone'),
+      btnSample: document.getElementById('btn-sample'),
+      btnExport: document.getElementById('btn-export'),
+      btnDeleteScript: document.getElementById('btn-delete-script'),
+      btnToggleCheat: document.getElementById('btn-toggle-cheat'),
+      editorCheat: document.getElementById('editor-cheat'),
+      btnPlay: document.getElementById('btn-play'),
+      iconPlay: document.getElementById('icon-play'),
+      iconPause: document.getElementById('icon-pause'),
+      playText: document.getElementById('play-text'),
+      btnSpeedDown: document.getElementById('btn-speed-down'),
+      btnSpeedUp: document.getElementById('btn-speed-up'),
+      speedSlider: document.getElementById('speed-slider'),
+      speedReadout: document.getElementById('speed-readout'),
+      btnFontDown: document.getElementById('btn-font-down'),
+      btnFontUp: document.getElementById('btn-font-up'),
+      fontReadout: document.getElementById('font-readout'),
+      widthBtns: document.querySelectorAll('.width-pills button'),
+      btnGuide: document.getElementById('btn-guide'),
+      btnNotes: document.getElementById('btn-notes'),
+      btnCountdown: document.getElementById('btn-countdown'),
+      btnMirror: document.getElementById('btn-mirror'),
+      btnRail: document.getElementById('btn-rail'),
+      btnTop: document.getElementById('btn-top'),
+      countdownOverlay: document.getElementById('countdown-overlay'),
+      countdownNumber: document.getElementById('countdown-number'),
+      modalBackdrop: document.getElementById('modal-backdrop'),
+      modalTitle: document.getElementById('modal-title'),
+      modalDesc: document.getElementById('modal-desc'),
+      modalCancel: document.getElementById('modal-cancel'),
+      modalConfirm: document.getElementById('modal-confirm'),
+      toast: document.getElementById('toast')
+    };
+
+    /* ==========================================================================
+       UTILITÁRIOS
+       ========================================================================== */
+    let toastTimer = null;
+    function notify(msg) {
+      dom.toast.textContent = msg;
+      dom.toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => dom.toast.classList.remove('show'), 2000);
+    }
+
+    function confirmAction(title, desc, onOk) {
+      dom.modalTitle.textContent = title;
+      dom.modalDesc.textContent = desc;
+      dom.modalBackdrop.classList.add('open');
+
+      const close = () => {
+        dom.modalBackdrop.classList.remove('open');
+        dom.modalConfirm.onclick = null;
+        dom.modalCancel.onclick = null;
+      };
+      dom.modalCancel.onclick = close;
+      dom.modalConfirm.onclick = () => {
+        close();
+        onOk();
+      };
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function formatInline(text) {
+      let safe = escapeHtml(text);
+      // Notas inline entre colchetes [PAUSA] ou [NOTA: ...]
+      safe = safe.replace(/\[([^\]]+)\]/g, '<span class="inline-note">[$1]</span>');
+      // Negrito -> ênfase vocal
+      safe = safe.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+      // Itálico
+      safe = safe.replace(/\*(.+?)\*/g, '<em>$1</em>');
+      return safe;
+    }
+
+    function getActiveScript() {
+      return state.scripts.find(s => s.id === state.activeId) || state.scripts[0];
+    }
+
+    function persistScripts() {
+      try {
+        localStorage.setItem(KEYS.SCRIPTS, JSON.stringify(state.scripts));
+        localStorage.setItem(KEYS.ACTIVE_ID, state.activeId || '');
+      } catch (_) {}
+    }
+
+    function persistSettings() {
+      try {
+        localStorage.setItem(KEYS.SETTINGS, JSON.stringify({
+          speed: state.speed,
+          fontSize: state.fontSize,
+          maxWidth: state.maxWidth,
+          showGuide: state.showGuide,
+          showNotes: state.showNotes,
+          useCountdown: state.useCountdown,
+          mirror: state.mirror,
+          showRail: state.showRail
+        }));
+      } catch (_) {}
+    }
+
+    function loadStorage() {
+      try {
+        const rawScripts = localStorage.getItem(KEYS.SCRIPTS);
+        if (rawScripts) {
+          const parsed = JSON.parse(rawScripts);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            state.scripts = parsed;
+          }
+        }
+        const savedActive = localStorage.getItem(KEYS.ACTIVE_ID);
+        if (savedActive && state.scripts.some(s => s.id === savedActive)) {
+          state.activeId = savedActive;
+        }
+        const rawSettings = localStorage.getItem(KEYS.SETTINGS);
+        if (rawSettings) {
+          const s = JSON.parse(rawSettings);
+          if (typeof s.speed === 'number') state.speed = s.speed;
+          if (typeof s.fontSize === 'number') state.fontSize = s.fontSize;
+          if (typeof s.maxWidth === 'number') state.maxWidth = s.maxWidth;
+          if (typeof s.showGuide === 'boolean') state.showGuide = s.showGuide;
+          if (typeof s.showNotes === 'boolean') state.showNotes = s.showNotes;
+          if (typeof s.useCountdown === 'boolean') state.useCountdown = s.useCountdown;
+          if (typeof s.mirror === 'boolean') state.mirror = s.mirror;
+          if (typeof s.showRail === 'boolean') state.showRail = s.showRail;
+        }
+      } catch (_) {}
+
+      if (state.scripts.length === 0) {
+        const initialId = 'script_' + Date.now();
+        state.scripts.push({
+          id: initialId,
+          title: 'Roteiro de Demonstração',
+          content: SAMPLE_SCRIPT,
+          checked: []
+        });
+        state.activeId = initialId;
+        persistScripts();
+      } else if (!state.activeId) {
+        state.activeId = state.scripts[0].id;
+      }
+    }
+
+    /* ==========================================================================
+       PARSER UNIVERSAL (TEXTO PURO + MARKDOWN + CUES)
+       ========================================================================== */
+    function parseScript(text) {
+      const lines = (text || '').split(/\r?\n/);
+      const items = [];
+      let currentBlock = null;
+      let blockIdx = 0;
+      let headingIdx = 0;
+
+      const flushBlock = () => {
+        if (currentBlock && (currentBlock.paragraphs.length > 0 || currentBlock.notes.length > 0)) {
+          items.push(currentBlock);
+        }
+        currentBlock = null;
+      };
+
+      const startBlock = (cueType = 'neutral', cueLabel = '') => {
+        blockIdx++;
+        currentBlock = {
+          kind: 'block',
+          id: `blk-${blockIdx}`,
+          cueType, // 'camera' | 'voice' | 'neutral'
+          cueLabel,
+          notes: [],
+          paragraphs: []
+        };
+      };
+
+      for (let i = 0; i < lines.length; i++) {
+        const trimmed = lines[i].trim();
+        if (!trimmed || trimmed === '---') {
+          // Linha em branco separa blocos neutros se já houver texto
+          if (currentBlock && currentBlock.paragraphs.length > 0) {
+            flushBlock();
+          }
+          continue;
+        }
+
+        // Títulos Markdown (#, ##, ###)
+        const hMatch = trimmed.match(/^(#{1,3})\s+(.+)$/);
+        if (hMatch) {
+          flushBlock();
+          headingIdx++;
+          items.push({
+            kind: 'heading',
+            id: `hd-${headingIdx}`,
+            level: hMatch[1].length,
+            text: hMatch[2].trim()
+          });
+          continue;
+        }
+
+        // Marcação de Câmera / Apresentador / Off
+        const cueBracket = trimmed.match(/^\*{0,2}\[(CÂMERA|CAMERA|AVATAR|APRESENTADOR|CODEX[^\]]*|OFF|NARRAÇÃO[^\]]*|VOZ[^\]]*)\]\*{0,2}$/i);
+        const cueColon = trimmed.match(/^(CÂMERA|CAMERA|AVATAR|OFF|VOZ)\s*:\s*(.*)$/i);
+
+        if (cueBracket) {
+          flushBlock();
+          const label = cueBracket[1].trim();
+          const isCam = /^(CÂMERA|CAMERA|AVATAR|APRESENTADOR|CODEX)/i.test(label);
+          startBlock(isCam ? 'camera' : 'voice', label);
+          continue;
+        }
+
+        if (cueColon) {
+          flushBlock();
+          const label = cueColon[1].trim();
+          const rest = cueColon[2].trim();
+          const isCam = /^(CÂMERA|CAMERA|AVATAR)/i.test(label);
+          startBlock(isCam ? 'camera' : 'voice', label);
+          if (rest) currentBlock.paragraphs.push(rest);
+          continue;
+        }
+
+        // Notas de palco / visuais em linha inteira: `[VISUAL: ...]`, `[NOTA: ...]`, `[PAUSA]`
+        const noteMatch = trimmed.match(/^`?\[([^\]]+)\]`?$/);
+        if (noteMatch) {
+          if (!currentBlock) startBlock('neutral', '');
+          currentBlock.notes.push(noteMatch[1].trim());
+          continue;
+        }
+
+        // Texto falado (remove `>` caso seja citação Markdown)
+        const spoken = trimmed.replace(/^>\s?/, '').trim();
+        if (spoken) {
+          if (!currentBlock) startBlock('neutral', '');
+          currentBlock.paragraphs.push(spoken);
+        }
+      }
+
+      flushBlock();
+      return items;
+    }
+
+    /* ==========================================================================
+       RENDERIZAÇÃO DO PALCO, RAIL E SELETOR
+       ========================================================================== */
+    function renderScriptSelector() {
+      dom.scriptSelect.innerHTML = '';
+      state.scripts.forEach(s => {
+        const opt = document.createElement('option');
+        opt.value = s.id;
+        opt.textContent = s.title || 'Sem título';
+        if (s.id === state.activeId) opt.selected = true;
+        dom.scriptSelect.appendChild(opt);
+      });
+    }
+
+    function updateEta() {
+      // Estima WPM proporcional à velocidade de rolagem (44 px/s ≈ 145 ppm)
+      const estWpm = Math.max(85, Math.min(240, Math.round(state.speed * 3.3)));
+      const sec = state.wordCount > 0 ? Math.round((state.wordCount / estWpm) * 60) : 0;
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      dom.teleEta.textContent = `${m}:${String(s).padStart(2, '0')}`;
+    }
+
+    function renderStage() {
+      const active = getActiveScript();
+      if (!active) return;
+
+      const checkedSet = new Set(active.checked || []);
+      const items = parseScript(active.content);
+
+      dom.readerContent.innerHTML = '';
+      dom.railList.innerHTML = '';
+
+      let words = 0;
+      let totalBlocks = 0;
+      let checkedBlocks = 0;
+      let hasHeadings = false;
+
+      items.forEach(item => {
+        if (item.kind === 'heading') {
+          hasHeadings = true;
+          const hDiv = document.createElement('div');
+          hDiv.className = `tp-heading h${item.level}`;
+          hDiv.id = item.id;
+
+          if (item.level === 1) {
+            const lbl = document.createElement('div');
+            lbl.className = 'tp-heading-label';
+            lbl.textContent = 'Roteiro';
+            hDiv.appendChild(lbl);
+          }
+
+          const txt = document.createElement('div');
+          txt.className = 'tp-heading-text';
+          txt.textContent = item.text;
+          hDiv.appendChild(txt);
+          dom.readerContent.appendChild(hDiv);
+
+          // Item no Rail Lateral
+          const rItem = document.createElement('div');
+          rItem.className = `rail-item level-${item.level}`;
+          rItem.innerHTML = `<span class="rail-dot"></span><span class="rail-text">${escapeHtml(item.text)}</span>`;
+          rItem.onclick = () => jumpToId(item.id);
+          dom.railList.appendChild(rItem);
+          return;
+        }
+
+        if (item.kind === 'block') {
+          totalBlocks++;
+          const isChecked = checkedSet.has(item.id);
+          if (isChecked) checkedBlocks++;
+
+          const block = document.createElement('article');
+          block.className = `tp-block cue-${item.cueType}${isChecked ? ' is-checked' : ''}`;
+          block.id = item.id;
+
+          // Cabeçalho discreto do bloco (Cue + Check)
+          const bar = document.createElement('div');
+          bar.className = 'tp-block-bar';
+
+          const cueLbl = document.createElement('span');
+          cueLbl.className = 'tp-cue-label';
+          cueLbl.textContent = item.cueLabel || '';
+
+          const chkBtn = document.createElement('button');
+          chkBtn.className = 'tp-check-btn';
+          chkBtn.title = isChecked ? 'Desmarcar bloco' : 'Marcar bloco como gravado';
+          chkBtn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+          chkBtn.onclick = () => toggleBlockCheck(item.id);
+
+          bar.appendChild(cueLbl);
+          bar.appendChild(chkBtn);
+          block.appendChild(bar);
+
+          // Notas de palco
+          item.notes.forEach(note => {
+            const nDiv = document.createElement('div');
+            nDiv.className = 'tp-note';
+            nDiv.textContent = `[${note}]`;
+            block.appendChild(nDiv);
+          });
+
+          // Parágrafos falados
+          if (item.paragraphs.length > 0) {
+            const textWrap = document.createElement('div');
+            textWrap.className = 'tp-text';
+
+            item.paragraphs.forEach(pStr => {
+              const p = document.createElement('p');
+              p.innerHTML = formatInline(pStr);
+              textWrap.appendChild(p);
+
+              // Conta palavras faladas (ignora notas entre colchetes)
+              const clean = pStr.replace(/\[[^\]]+\]/g, '').replace(/\*\*/g, '').replace(/\*/g, '').trim();
+              if (clean) words += clean.split(/\s+/).filter(Boolean).length;
+            });
+
+            block.appendChild(textWrap);
+          }
+
+          dom.readerContent.appendChild(block);
+        }
+      });
+
+      if (!hasHeadings) {
+        dom.railList.innerHTML = '<div class="rail-empty">Use títulos com # ou ## no Editor para gerar capítulos automaticamente.</div>';
+      }
+
+      state.wordCount = words;
+      dom.teleWords.textContent = words.toLocaleString('pt-BR');
+      dom.railCounter.textContent = `${checkedBlocks}/${totalBlocks}`;
+      updateEta();
+      updateScrollProgress();
+    }
+
+    function jumpToId(id) {
+      const target = document.getElementById(id);
+      if (!target) return;
+      const top = target.offsetTop - (dom.readerScroll.clientHeight * 0.25);
+      dom.readerScroll.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+    }
+
+    function toggleBlockCheck(blockId) {
+      const active = getActiveScript();
+      if (!active) return;
+      const set = new Set(active.checked || []);
+      if (set.has(blockId)) set.delete(blockId);
+      else set.add(blockId);
+      active.checked = [...set];
+      persistScripts();
+      renderStage();
+    }
+
+    /* ==========================================================================
+       MOTOR DE ROLAGEM SUB-PIXEL (REQUESTANIMATIONFRAME) + CONTAGEM 3-2-1
+       ========================================================================== */
+    function updatePlayUI() {
+      if (state.isPlaying) {
+        dom.btnPlay.classList.add('playing');
+        dom.iconPlay.style.display = 'none';
+        dom.iconPause.style.display = 'block';
+        dom.playText.textContent = 'Pausar';
+        dom.liveDot.classList.add('active');
+      } else {
+        dom.btnPlay.classList.remove('playing');
+        dom.iconPlay.style.display = 'block';
+        dom.iconPause.style.display = 'none';
+        dom.playText.textContent = 'Iniciar';
+        dom.liveDot.classList.remove('active');
+      }
+    }
+
+    function scrollTick(ts) {
+      if (!state.isPlaying) return;
+      if (state.lastFrame === null) state.lastFrame = ts;
+
+      const dt = (ts - state.lastFrame) / 1000;
+      state.lastFrame = ts;
+
+      state.scrollAcc += state.speed * dt;
+      if (state.scrollAcc >= 1) {
+        const px = Math.floor(state.scrollAcc);
+        dom.readerScroll.scrollTop += px;
+        state.scrollAcc -= px;
+      }
+
+      const maxScroll = dom.readerScroll.scrollHeight - dom.readerScroll.clientHeight;
+      if (maxScroll > 0 && dom.readerScroll.scrollTop >= maxScroll - 1) {
+        stopScroll();
+        notify('Fim do roteiro');
+        return;
+      }
+
+      requestAnimationFrame(scrollTick);
+    }
+
+    function beginRollNow() {
+      state.isPlaying = true;
+      state.lastFrame = null;
+      state.scrollAcc = 0;
+      updatePlayUI();
+      startTimer();
+      requestAnimationFrame(scrollTick);
+    }
+
+    function cancelCountdown() {
+      if (state.countdownTimer) {
+        clearInterval(state.countdownTimer);
+        state.countdownTimer = null;
+      }
+      state.isCountingDown = false;
+      dom.countdownOverlay.classList.remove('active');
+    }
+
+    function startScroll() {
+      if (state.mode !== 'read') setMode('read');
+      if (state.isPlaying || state.isCountingDown) return;
+
+      if (state.useCountdown) {
+        state.isCountingDown = true;
+        let count = 3;
+        dom.countdownNumber.textContent = count;
+        dom.countdownOverlay.classList.add('active');
+
+        state.countdownTimer = setInterval(() => {
+          count--;
+          if (count <= 0) {
+            cancelCountdown();
+            beginRollNow();
+          } else {
+            dom.countdownNumber.textContent = count;
+          }
+        }, 1000);
+      } else {
+        beginRollNow();
+      }
+    }
+
+    function stopScroll() {
+      cancelCountdown();
+      state.isPlaying = false;
+      state.lastFrame = null;
+      updatePlayUI();
+      pauseTimer();
+    }
+
+    function toggleScroll() {
+      if (state.isPlaying || state.isCountingDown) stopScroll();
+      else startScroll();
+    }
+
+    function updateScrollProgress() {
+      const max = dom.readerScroll.scrollHeight - dom.readerScroll.clientHeight;
+      const pct = max > 0 ? Math.min(100, Math.max(0, (dom.readerScroll.scrollTop / max) * 100)) : 0;
+      dom.progressFill.style.width = `${pct.toFixed(1)}%`;
+      dom.teleProgress.textContent = `${Math.round(pct)}%`;
+    }
+
+    /* ==========================================================================
+       CRONÔMETRO
+       ========================================================================== */
+    function renderTimer() {
+      const m = Math.floor(state.timerSec / 60);
+      const s = state.timerSec % 60;
+      dom.teleTimer.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function startTimer() {
+      if (state.timerInterval) return;
+      state.timerInterval = setInterval(() => {
+        state.timerSec++;
+        renderTimer();
+      }, 1000);
+    }
+
+    function pauseTimer() {
+      clearInterval(state.timerInterval);
+      state.timerInterval = null;
+    }
+
+    function resetTimer() {
+      pauseTimer();
+      state.timerSec = 0;
+      renderTimer();
+    }
+
+    /* ==========================================================================
+       MODOS, CONFIGURAÇÕES E CONTROLES VISUAIS
+       ========================================================================== */
+    function setMode(mode) {
+      state.mode = mode;
+      const active = getActiveScript();
+      if (mode === 'editor') {
+        stopScroll();
+        dom.body.classList.add('mode-editor');
+        dom.tabEditor.classList.add('active');
+        dom.tabRead.classList.remove('active');
+        if (active) {
+          dom.editorTitle.value = active.title;
+          dom.textarea.value = active.content;
+        }
+        dom.textarea.focus();
+      } else {
+        dom.body.classList.remove('mode-editor');
+        dom.tabRead.classList.add('active');
+        dom.tabEditor.classList.remove('active');
+        renderStage();
+      }
+    }
+
+    function applyVisualSettings() {
+      document.documentElement.style.setProperty('--reader-font-size', `${state.fontSize}px`);
+      document.documentElement.style.setProperty('--reader-max-width', `${state.maxWidth}px`);
+
+      dom.speedSlider.value = state.speed;
+      dom.speedReadout.textContent = state.speed;
+      dom.fontReadout.textContent = `${state.fontSize}px`;
+
+      dom.widthBtns.forEach(btn => {
+        btn.classList.toggle('active', Number(btn.dataset.width) === state.maxWidth);
+      });
+
+      dom.body.classList.toggle('show-guide', state.showGuide);
+      dom.btnGuide.classList.toggle('active', state.showGuide);
+
+      dom.body.classList.toggle('hide-notes', !state.showNotes);
+      dom.btnNotes.classList.toggle('active', state.showNotes);
+
+      dom.btnCountdown.classList.toggle('active', state.useCountdown);
+
+      dom.body.classList.toggle('mirror-mode', state.mirror);
+      dom.btnMirror.classList.toggle('active', state.mirror);
+
+      dom.body.classList.toggle('rail-hidden', !state.showRail);
+      dom.btnRail.classList.toggle('active', state.showRail);
+
+      updateEta();
+    }
+
+    function toggleFocusMode(force) {
+      state.focusMode = typeof force === 'boolean' ? force : !state.focusMode;
+      dom.body.classList.toggle('focus-mode', state.focusMode);
+      dom.btnFocus.classList.toggle('active', state.focusMode);
+
+      try {
+        if (state.focusMode && !document.fullscreenElement && document.documentElement.requestFullscreen) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        } else if (!state.focusMode && document.fullscreenElement && document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        }
+      } catch (_) {}
+    }
+
+    function resetToTop() {
+      stopScroll();
+      resetTimer();
+      dom.readerScroll.scrollTo({ top: 0, behavior: 'smooth' });
+      notify('Retornado ao topo');
+    }
+
+    /* ==========================================================================
+       GERENCIAMENTO DE ROTEIROS (CRUD + IMPORTAR/EXPORTAR)
+       ========================================================================== */
+    function createNewScript(title = 'Novo Roteiro', content = '') {
+      const id = 'script_' + Date.now();
+      state.scripts.unshift({ id, title, content, checked: [] });
+      state.activeId = id;
+      persistScripts();
+      renderScriptSelector();
+      setMode('editor');
+      dom.editorTitle.select();
+      notify('Novo roteiro criado');
+    }
+
+    function importFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const text = String(e.target.result || '');
+        const cleanName = file.name.replace(/\.(md|txt)$/i, '');
+        const id = 'script_' + Date.now();
+        state.scripts.unshift({ id, title: cleanName, content: text, checked: [] });
+        state.activeId = id;
+        persistScripts();
+        renderScriptSelector();
+        setMode('read');
+        dom.readerScroll.scrollTop = 0;
+        notify(`Importado: ${cleanName}`);
+      };
+      reader.readAsText(file, 'UTF-8');
+    }
+
+    /* ==========================================================================
+       EVENTOS E ATALHOS DE TECLADO
+       ========================================================================== */
+    function bindEvents() {
+      // Seletor e Novo Roteiro
+      dom.scriptSelect.onchange = (e) => {
+        stopScroll();
+        state.activeId = e.target.value;
+        persistScripts();
+        const active = getActiveScript();
+        if (state.mode === 'editor' && active) {
+          dom.editorTitle.value = active.title;
+          dom.textarea.value = active.content;
+        } else {
+          renderStage();
+          dom.readerScroll.scrollTop = 0;
+        }
+      };
+
+      dom.btnNewScript.onclick = () => createNewScript();
+
+      // Abas Leitura / Editor
+      dom.tabRead.onclick = () => setMode('read');
+      dom.tabEditor.onclick = () => setMode('editor');
+
+      // Importar arquivo
+      dom.btnImport.onclick = () => dom.fileInput.click();
+      dom.fileInput.onchange = (e) => {
+        importFile(e.target.files[0]);
+        dom.fileInput.value = '';
+      };
+
+      // Drag and drop no Editor
+      ['dragenter', 'dragover'].forEach(evt => {
+        dom.dropzone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          dom.dropzone.classList.add('drag-over');
+        });
+      });
+      ['dragleave', 'drop'].forEach(evt => {
+        dom.dropzone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          dom.dropzone.classList.remove('drag-over');
+        });
+      });
+      dom.dropzone.addEventListener('drop', (e) => {
+        const file = e.dataTransfer.files && e.dataTransfer.files[0];
+        if (file) importFile(file);
+      });
+
+      // Edição em tempo real
+      dom.editorTitle.oninput = () => {
+        const active = getActiveScript();
+        if (!active) return;
+        active.title = dom.editorTitle.value || 'Sem título';
+        persistScripts();
+        renderScriptSelector();
+      };
+
+      dom.textarea.oninput = () => {
+        const active = getActiveScript();
+        if (!active) return;
+        active.content = dom.textarea.value;
+        persistScripts();
+      };
+
+      // Ações do Editor
+      dom.btnSample.onclick = () => {
+        confirmAction('Carregar modelo', 'Substituir o texto do roteiro atual pelo roteiro modelo de demonstração?', () => {
+          const active = getActiveScript();
+          if (!active) return;
+          active.content = SAMPLE_SCRIPT;
+          active.checked = [];
+          dom.textarea.value = SAMPLE_SCRIPT;
+          persistScripts();
+          notify('Modelo carregado');
+        });
+      };
+
+      dom.btnExport.onclick = () => {
+        const active = getActiveScript();
+        if (!active) return;
+        const blob = new Blob([active.content], { type: 'text/markdown;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const slug = (active.title || 'roteiro').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+        a.href = url;
+        a.download = `${slug}.md`;
+        a.click();
+        URL.revokeObjectURL(url);
+        notify('Arquivo .md exportado');
+      };
+
+      dom.btnDeleteScript.onclick = () => {
+        const active = getActiveScript();
+        if (!active) return;
+        confirmAction('Excluir roteiro', `Deseja remover "${active.title}" permanentemente da biblioteca local?`, () => {
+          state.scripts = state.scripts.filter(s => s.id !== active.id);
+          if (state.scripts.length === 0) {
+            const id = 'script_' + Date.now();
+            state.scripts.push({ id, title: 'Novo Roteiro', content: '', checked: [] });
+          }
+          state.activeId = state.scripts[0].id;
+          persistScripts();
+          renderScriptSelector();
+          const next = getActiveScript();
+          dom.editorTitle.value = next.title;
+          dom.textarea.value = next.content;
+          renderStage();
+          notify('Roteiro excluído');
+        });
+      };
+
+      dom.btnToggleCheat.onclick = () => {
+        const collapsed = dom.editorCheat.classList.toggle('collapsed');
+        dom.btnToggleCheat.classList.toggle('active', !collapsed);
+      };
+
+      // Controles do Dock
+      dom.btnPlay.onclick = toggleScroll;
+      dom.btnResetTimer.onclick = resetTimer;
+      dom.btnFocus.onclick = () => toggleFocusMode();
+
+      const setSpeed = (val) => {
+        state.speed = Math.max(10, Math.min(160, val));
+        applyVisualSettings();
+        persistSettings();
+      };
+      dom.speedSlider.oninput = (e) => setSpeed(Number(e.target.value));
+      dom.btnSpeedDown.onclick = () => setSpeed(state.speed - 4);
+      dom.btnSpeedUp.onclick = () => setSpeed(state.speed + 4);
+
+      const setFont = (val) => {
+        state.fontSize = Math.max(24, Math.min(76, val));
+        applyVisualSettings();
+        persistSettings();
+      };
+      dom.btnFontDown.onclick = () => setFont(state.fontSize - 2);
+      dom.btnFontUp.onclick = () => setFont(state.fontSize + 2);
+
+      dom.widthBtns.forEach(btn => {
+        btn.onclick = () => {
+          state.maxWidth = Number(btn.dataset.width);
+          applyVisualSettings();
+          persistSettings();
+        };
+      });
+
+      dom.btnGuide.onclick = () => {
+        state.showGuide = !state.showGuide;
+        applyVisualSettings();
+        persistSettings();
+      };
+
+      dom.btnNotes.onclick = () => {
+        state.showNotes = !state.showNotes;
+        applyVisualSettings();
+        persistSettings();
+        notify(state.showNotes ? 'Notas exibidas' : 'Notas ocultas');
+      };
+
+      dom.btnCountdown.onclick = () => {
+        state.useCountdown = !state.useCountdown;
+        applyVisualSettings();
+        persistSettings();
+        notify(state.useCountdown ? 'Contagem 3s ativada' : 'Contagem 3s desativada');
+      };
+
+      dom.btnMirror.onclick = () => {
+        state.mirror = !state.mirror;
+        applyVisualSettings();
+        persistSettings();
+        notify(state.mirror ? 'Modo espelhado ativo' : 'Modo normal');
+      };
+
+      dom.btnRail.onclick = () => {
+        state.showRail = !state.showRail;
+        applyVisualSettings();
+        persistSettings();
+      };
+
+      dom.btnTop.onclick = resetToTop;
+
+      // Sincronia da barra de progresso no scroll manual ou automático
+      dom.readerScroll.addEventListener('scroll', updateScrollProgress, { passive: true });
+
+      // Sai do foco caso o usuário saia do fullscreen pelo navegador
+      document.addEventListener('fullscreenchange', () => {
+        if (!document.fullscreenElement && state.focusMode) {
+          toggleFocusMode(false);
+        }
+      });
+
+      // Atalhos de teclado
+      document.addEventListener('keydown', (e) => {
+        const tag = document.activeElement.tagName;
+        const isTyping = tag === 'TEXTAREA' || tag === 'INPUT' || tag === 'SELECT';
+
+        if (e.key === 'Escape') {
+          if (state.isCountingDown) {
+            cancelCountdown();
+            return;
+          }
+          if (state.focusMode) {
+            toggleFocusMode(false);
+            return;
+          }
+          if (isTyping) {
+            document.activeElement.blur();
+            return;
+          }
+        }
+
+        if (isTyping) return;
+
+        if (e.code === 'Space') {
+          e.preventDefault();
+          toggleScroll();
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          setSpeed(state.speed + 4);
+        } else if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          setSpeed(state.speed - 4);
+        } else if (e.key === '+' || e.key === '=') {
+          e.preventDefault();
+          setFont(state.fontSize + 2);
+        } else if (e.key === '-' || e.key === '_') {
+          e.preventDefault();
+          setFont(state.fontSize - 2);
+        } else if (e.key.toLowerCase() === 'g') {
+          dom.btnGuide.click();
+        } else if (e.key.toLowerCase() === 'v') {
+          dom.btnNotes.click();
+        } else if (e.key.toLowerCase() === 'm') {
+          dom.btnMirror.click();
+        } else if (e.key.toLowerCase() === 'c') {
+          dom.btnRail.click();
+        } else if (e.key.toLowerCase() === 'e') {
+          setMode(state.mode === 'read' ? 'editor' : 'read');
+        } else if (e.key.toLowerCase() === 'f') {
+          toggleFocusMode();
+        } else if (e.key.toLowerCase() === 'r') {
+          resetToTop();
+        }
+      });
+    }
+
+    /* ==========================================================================
+       INICIALIZAÇÃO
+       ========================================================================== */
+    window.addEventListener('DOMContentLoaded', () => {
+      loadStorage();
+      renderScriptSelector();
+      applyVisualSettings();
+      renderStage();
+      bindEvents();
+    });
+  </script>
+</body>
+</html>
